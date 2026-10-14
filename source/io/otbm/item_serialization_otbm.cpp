@@ -98,6 +98,20 @@ bool ItemSerializationOTBM::readAttribute(const IOMap& maphandle, OTBM_ItemAttri
 			if (!stream->getU8(subtype)) {
 				return false;
 			}
+
+			// Some editors and servers (e.g. Remere's Map Editor 3.8.0) store
+			// the count as a 2-byte little-endian value. Attribute tags are
+			// never 0, so a 0x00 right after the low byte can only be the high
+			// byte of such a count: consume it and remember that this map uses
+			// the 2-byte format, so saving writes it back the same way.
+			auto raw = stream->rawData();
+			size_t offset = stream->getReadOffset();
+			if (offset < raw.size() && static_cast<uint8_t>(raw[offset]) == 0x00) {
+				uint8_t highByte;
+				stream->getU8(highByte);
+				maphandle.detected_wide_item_count.store(true, std::memory_order_relaxed);
+			}
+
 			item.setSubtype(subtype);
 			break;
 		}
@@ -322,6 +336,12 @@ bool ItemSerializationOTBM::readAttribute(const IOMap& maphandle, OTBM_ItemAttri
 			if (!stream.getU8(subtype)) {
 				return false;
 			}
+			// 2-byte count (see the BinaryNode overload above).
+			if (stream.remaining() > 0 && stream.peekByte() == 0x00) {
+				uint8_t highByte;
+				stream.getU8(highByte);
+				maphandle.detected_wide_item_count.store(true, std::memory_order_relaxed);
+			}
 			item.setSubtype(subtype);
 			break;
 		}
@@ -490,7 +510,15 @@ void ItemSerializationOTBM::serializeItemAttributes(const IOMap& maphandle, Node
 		const auto iType = item.getDefinition();
 		if (iType.hasFlag(ItemFlag::Stackable) || iType.isSplash() || iType.isFluidContainer()) {
 			f.addU8(OTBM_ATTR_COUNT);
-			f.addU8(item.getSubtype());
+			// Write the count in the same width the map was loaded with, so a
+			// map from a 2-byte-count editor/server stays readable by them.
+			// The setting forces 2 bytes for maps that weren't detected
+			// (new maps, or maps already re-saved in the 1-byte format).
+			if (maphandle.version.wide_item_count || g_settings.getBoolean(Config::LEGACY_ITEM_COUNT_FORMAT)) {
+				f.addU16(static_cast<uint16_t>(item.getSubtype()));
+			} else {
+				f.addU8(item.getSubtype());
+			}
 		}
 	}
 
