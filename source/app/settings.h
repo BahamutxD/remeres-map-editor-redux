@@ -226,16 +226,11 @@ namespace Config {
         ZONE_BORDER_COLOR_B,
         ZONE_BORDER_COLOR_A,
 
-		// Force the non-standard 2-byte item count/subtype used by Remere's Map Editor
-		// 3.8.0 and its servers when saving. Maps loaded in that format keep it on
-		// save automatically; this covers new maps and ones already converted.
-		LEGACY_ITEM_COUNT_FORMAT,
-		// Zone & Overlay custom colors, opacity, and border appearance
-		ZONE_BORDERS_ENABLED,
-		ZONE_BORDER_COLOR_R,
-		ZONE_BORDER_COLOR_G,
-		ZONE_BORDER_COLOR_B,
-		ZONE_BORDER_COLOR_A,
+        ZONE_PZ_COLOR_R,
+        ZONE_PZ_COLOR_G,
+        ZONE_PZ_COLOR_B,
+        ZONE_PZ_COLOR_A,
+        ZONE_PZ_BLEND_MODE,
 
         ZONE_NOPVP_COLOR_R,
         ZONE_NOPVP_COLOR_G,
@@ -306,6 +301,11 @@ namespace Config {
         PALETTE_ACTIVE_PAGE,
         SHOW_LOAD_WARNINGS_DIALOG,
         SHOW_MISSING_GROUND,
+
+        // Force the non-standard 2-byte item count/subtype used by Remere's Map Editor
+        // 3.8.0 and its servers when saving. Maps loaded in that format keep it on
+        // save automatically; this covers new maps and ones already converted.
+        LEGACY_ITEM_COUNT_FORMAT,
 
         LAST,
     };

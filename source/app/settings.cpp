@@ -617,6 +617,10 @@ bool Settings::IO(IOMode mode)
 	String(PALETTE_FILTER_QUERY, "");
 	String(PALETTE_ACTIVE_PAGE, "Terrain");
 
+	// Compatibility options for maps shared with legacy editors (e.g. RME 3.8.0)
+	section("Compatibility");
+	Bool(LEGACY_ITEM_COUNT_FORMAT, false);
+
 	if (mode == LOAD) {
 		const bool hasExplicitTileSize = cur_sec && cur_sec->contains("palette_tile_size");
         const std::string style = getString(PALETTE_DYNAMIC_STYLE);
@@ -631,27 +635,32 @@ bool Settings::IO(IOMode mode)
         }
     }
 
-	// Compatibility options for maps shared with legacy editors (e.g. RME 3.8.0)
-	section("Compatibility");
-	Bool(LEGACY_ITEM_COUNT_FORMAT, false);
-
-	if (mode == SAVE) {
-		int tileSize = getInteger(PALETTE_TILE_SIZE);
-		if (tileSize == 32 || tileSize == 64 || tileSize == 128) {
-			setString(PALETTE_DYNAMIC_STYLE, std::to_string(tileSize) + "x" + std::to_string(tileSize) + " px");
-			cur_sec->insert_or_assign("palette_dynamic_style", getString(PALETTE_DYNAMIC_STYLE));
-		}
-		std::ofstream file("config.toml");
-		if (file.is_open()) {
-			file << g_settings_table;
-			if (file.fail()) {
-				spdlog::error("Failed to write to config.toml");
-			}
-			file.close();
-		} else {
-			spdlog::error("Failed to open config.toml for writing");
-		}
-	}
+    bool saved = true;
+    if (mode == SAVE) {
+        const std::string resolvedStyle
+            = rme::app::preferences::ResolvePaletteStyleForPersistence(getString(PALETTE_DYNAMIC_STYLE), getInteger(PALETTE_TILE_SIZE));
+        setString(PALETTE_DYNAMIC_STYLE, resolvedStyle);
+        if (cur_sec) {
+            cur_sec->insert_or_assign("palette_dynamic_style", resolvedStyle);
+        }
+        const auto config_path = FileSystem::GetConfigSavePath();
+        std::ofstream file(config_path, std::ios::binary);
+        if (file.is_open()) {
+            file << g_settings_table;
+            file.flush();
+            if (file.fail()) {
+                spdlog::error("Failed to write to {}", FileSystem::PathToUtf8(config_path));
+                saved = false;
+            }
+            file.close();
+            if (file.fail()) {
+                saved = false;
+            }
+        } else {
+            spdlog::error("Failed to open {} for writing", FileSystem::PathToUtf8(config_path));
+            saved = false;
+        }
+    }
 
 #undef section
 #undef Bool
