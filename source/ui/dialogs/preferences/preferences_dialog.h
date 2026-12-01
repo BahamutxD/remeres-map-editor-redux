@@ -148,6 +148,7 @@ namespace rme::ui::dialogs {
         wxChoice* m_waypointStorageChoice = nullptr;
         wxStaticText* m_compatNoticeLbl = nullptr;
         wxCheckBox* m_saveOtbMagicChk = nullptr;
+        wxCheckBox* m_legacyItemCountChk = nullptr;
     };
 
 } // namespace rme::ui::dialogs

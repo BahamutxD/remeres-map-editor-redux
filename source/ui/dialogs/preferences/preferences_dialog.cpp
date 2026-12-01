@@ -164,9 +164,10 @@ namespace rme::ui::dialogs {
             // Compatibility
             g_settings.setInteger(Config::WAYPOINT_STORAGE_FORMAT, draft.waypointStorageFormat);
             g_settings.setInteger(Config::SAVE_WITH_OTB_MAGIC_NUMBER, draft.saveWithOtbMagicNumber);
+            g_settings.setInteger(Config::LEGACY_ITEM_COUNT_FORMAT, draft.legacyItemCountFormat);
         }
 
-        constexpr std::array<Config::Key, 40> kSnapshotIntKeys {{
+        constexpr std::array<Config::Key, 41> kSnapshotIntKeys {{
             Config::WELCOME_DIALOG,
             Config::USE_UPDATER,
             Config::ONLY_ONE_INSTANCE,
@@ -207,6 +208,7 @@ namespace rme::ui::dialogs {
             Config::USE_LARGE_CONTAINER_ICONS,
             Config::WAYPOINT_STORAGE_FORMAT,
             Config::SAVE_WITH_OTB_MAGIC_NUMBER,
+            Config::LEGACY_ITEM_COUNT_FORMAT,
         }};
 
         constexpr std::array<Config::Key, 2> kSnapshotFloatKeys {{
@@ -935,6 +937,13 @@ namespace rme::ui::dialogs {
         );
         layout->Add(otbmSec->Sizer(), wxSizerFlags().Expand().Border(wxLEFT | wxRIGHT | wxBOTTOM, Theme::Grid(3)));
 
+        auto* itemsSec = addSection("Items");
+        m_legacyItemCountChk = AddCheckBoxRow(
+            itemsSec, "Always write item count as 2 bytes",
+            "Remere's Map Editor 3.8.0 and servers built for it store the item count as 2 bytes instead of 1. Maps already in that format are detected when opened and saved the same way automatically; enable this to also force it for new maps or maps that were re-saved in the 1-byte format."
+        );
+        layout->Add(itemsSec->Sizer(), wxSizerFlags().Expand().Border(wxLEFT | wxRIGHT | wxBOTTOM, Theme::Grid(3)));
+
         scroll->SetSizer(layout);
         scroll->FitInside();
         return scroll;
@@ -999,6 +1008,7 @@ namespace rme::ui::dialogs {
         const int wp = g_settings.getInteger(Config::WAYPOINT_STORAGE_FORMAT);
         draft.waypointStorageFormat = (wp >= 0 && wp <= 2) ? wp : 0;
         draft.saveWithOtbMagicNumber = g_settings.getBoolean(Config::SAVE_WITH_OTB_MAGIC_NUMBER);
+        draft.legacyItemCountFormat = g_settings.getBoolean(Config::LEGACY_ITEM_COUNT_FORMAT);
 
         m_persistedBaseline = draft;
         PopulateFromDraft(draft);
@@ -1079,6 +1089,7 @@ namespace rme::ui::dialogs {
 
         m_waypointStorageChoice->SetSelection(std::clamp(draft.waypointStorageFormat, 0, 2));
         m_saveOtbMagicChk->SetValue(draft.saveWithOtbMagicNumber);
+        m_legacyItemCountChk->SetValue(draft.legacyItemCountFormat);
     }
 
     PreferenceDraft PreferencesDialog::ReadDraftFromUi() const
@@ -1142,6 +1153,7 @@ namespace rme::ui::dialogs {
 
         draft.waypointStorageFormat = std::clamp(m_waypointStorageChoice->GetSelection(), 0, 2);
         draft.saveWithOtbMagicNumber = m_saveOtbMagicChk->GetValue();
+        draft.legacyItemCountFormat = m_legacyItemCountChk->GetValue();
         return draft;
     }
 
